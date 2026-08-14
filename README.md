@@ -1,5 +1,9 @@
 # Trip Concierge Mesh
 
+**Pitch:** One sentence in — *“5 days in Prague, foodie, mid-budget”* — and a team of specialist agents returns a budget-reconciled itinerary, with a live trace of how they negotiated it. No six tabs. No auto-booking.
+
+New to A2A, MCP, or agent routing? Start with **[overview.md](overview.md)** (design, flow diagrams, local setup).
+
 Real-time multi-agent travel planning: specialists talk over **A2A**, tools are **MCP**, the Concierge reconciles a budget-aware itinerary. Search only — **never books or pays**.
 
 ## A2A vs MCP
