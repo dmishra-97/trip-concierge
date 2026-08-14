@@ -1,0 +1,19 @@
+[project]
+name = "flights-stay"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["trip-shared", "mcp-overpass", "langgraph>=0.2", "httpx>=0.27"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/flights_stay"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src/flights_stay" = "flights_stay"
+
+[tool.uv.sources]
+trip-shared = { workspace = true }
+mcp-overpass = { workspace = true }

@@ -1,0 +1,110 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.13.2
+    ports:
+      - "6333:6333"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:6333/readyz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  local_experience:
+    build: .
+    environment:
+      SERVICE: local_experience
+      LOCAL_EXPERIENCE_URL: http://local_experience:8000
+    command: uv run uvicorn local_experience.a2a_app:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  flights_stay:
+    build: .
+    environment:
+      SERVICE: flights_stay
+      FLIGHTS_STAY_URL: http://flights_stay:8000
+      DUFFEL_ACCESS_TOKEN: ${DUFFEL_ACCESS_TOKEN:-}
+      OPENTRIPMAP_API_KEY: ${OPENTRIPMAP_API_KEY:-}
+    command: uv run uvicorn flights_stay.a2a_app:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8002:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  budget_reconciler:
+    build: .
+    environment:
+      SERVICE: budget_reconciler
+      BUDGET_RECONCILER_URL: http://budget_reconciler:8000
+    command: uv run uvicorn budget_reconciler.a2a_app:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8003:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  concierge:
+    build: .
+    environment:
+      SERVICE: concierge
+      CONCIERGE_URL: http://concierge:8000
+      LOCAL_EXPERIENCE_URL: http://local_experience:8000
+      FLIGHTS_STAY_URL: http://flights_stay:8000
+      BUDGET_RECONCILER_URL: http://budget_reconciler:8000
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+    command: uv run uvicorn concierge.a2a_app:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      local_experience:
+        condition: service_healthy
+      flights_stay:
+        condition: service_healthy
+      budget_reconciler:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  demo:
+    build: .
+    environment:
+      CONCIERGE_URL: http://concierge:8000
+    command: uv run streamlit run apps/demo/src/demo/app.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    depends_on:
+      concierge:
+        condition: service_healthy
